@@ -11,21 +11,26 @@ from explain import aciklama_olustur
 app = Flask(__name__)
 app.secret_key = os.environ.get("SECRET_KEY", "dev-secret-change-me")
 
-_is_production = os.environ.get("RENDER") == "true"
+_is_production = bool(
+    os.environ.get("RENDER") == "true" or os.environ.get("RENDER_EXTERNAL_URL")
+)
 _extra_origins = [
     o.strip()
     for o in os.environ.get("CORS_ORIGINS", "").split(",")
     if o.strip()
 ]
 
+_cors_origins = [
+    "http://127.0.0.1:5173",
+    "http://localhost:5173",
+    "https://akilli-ise-alim.vercel.app",
+    *_extra_origins,
+]
+
 CORS(
     app,
     supports_credentials=True,
-    origins=[
-        "http://127.0.0.1:5173",
-        "http://localhost:5173",
-        *_extra_origins,
-    ],
+    origins=_cors_origins,
 )
 
 app.config.update(
