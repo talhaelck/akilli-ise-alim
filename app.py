@@ -10,12 +10,13 @@ from explain import aciklama_olustur
 
 app = Flask(__name__)
 app.secret_key = os.environ.get("SECRET_KEY", "dev-secret-change-me")
-app.config.update(
-    SESSION_COOKIE_SAMESITE="Lax",
-    SESSION_COOKIE_HTTPONLY=True,
-    SESSION_COOKIE_SECURE=False,
-    SESSION_COOKIE_PATH="/",
-)
+
+_is_production = os.environ.get("RENDER") == "true"
+_extra_origins = [
+    o.strip()
+    for o in os.environ.get("CORS_ORIGINS", "").split(",")
+    if o.strip()
+]
 
 CORS(
     app,
@@ -23,10 +24,24 @@ CORS(
     origins=[
         "http://127.0.0.1:5173",
         "http://localhost:5173",
-        "http://127.0.0.1:5000",
-        "http://localhost:5000",
+        *_extra_origins,
     ],
 )
+
+app.config.update(
+    SESSION_COOKIE_SAMESITE="None" if _is_production else "Lax",
+    SESSION_COOKIE_HTTPONLY=True,
+    SESSION_COOKIE_SECURE=_is_production,
+    SESSION_COOKIE_PATH="/",
+)
+
+
+@app.route("/")
+def ana_sayfa():
+    return jsonify({
+        "mesaj": "Akıllı İşe Alım API çalışıyor.",
+        "ornek": "/api/auth/me",
+    })
 
 ADMIN_USER = os.environ.get("ADMIN_USER", "admin")
 ADMIN_PASS = os.environ.get("ADMIN_PASS", "password")
